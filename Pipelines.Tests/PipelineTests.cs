@@ -17,6 +17,7 @@ namespace Pipelines.Tests
                 opts.AddAssemblies(typeof(TestHandler).Assembly)
                     .AddHandlerSpecific<HandlerPipeline1, TestHandler, TestRequest, TestResponse>()
                     .AddHandlerSpecific<HandlerPipeline2, TestHandler, TestRequest, TestResponse>()
+                    .AddHandlerSpecific<HandlerPipelineSetsProperty, TestHandler, TestRequest, TestResponse>()
                     .AddGlobal<GlobalPipeline>();
             });
 
@@ -98,9 +99,33 @@ namespace Pipelines.Tests
             }
         }
 
+        private class HandlerPipelineSetsProperty : IRequestPipeline<TestHandler, TestRequest, TestResponse>
+        {
+            private readonly TestHandler _handler;
+
+            public HandlerPipelineSetsProperty(TestHandler handler)
+            {
+                _handler = handler;
+            }
+
+            public async Task<TestResponse> Execute(TestRequest request, Func<TestRequest, Task<TestResponse>> next)
+            {
+                _handler.TestObject = new object();
+                TestResponse resp = await next(request);
+                return resp;
+            }
+        }
+
         private class TestHandler : IRequestHandler<TestRequest, TestResponse>
         {
-            public Task<TestResponse> Execute(TestRequest request) => Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
+            public object TestObject { get; set; }
+
+            public Task<TestResponse> Execute(TestRequest request)
+            {
+                if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
+
+                return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
+            }
         }
 
         private class TestRequest

@@ -48,10 +48,10 @@ namespace Microsoft.Extensions.DependencyInjection
 
                     foreach (Type iface in handlerIfaces)
                     {
-                        services.AddTransient(iface, type);
+                        services.AddScoped(iface, type);
                     }
 
-                    services.AddTransient(type);
+                    services.AddScoped(type);
                 }
             }
 
