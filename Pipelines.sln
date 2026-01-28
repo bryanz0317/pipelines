@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36811.4 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pipelines", "Pipelines\Pipelines.csproj", "{A87CD59D-3FBC-40EF-8E80-41052A515A99}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A87CD59D-3FBC-40EF-8E80-41052A515A99}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A87CD59D-3FBC-40EF-8E80-41052A515A99}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A87CD59D-3FBC-40EF-8E80-41052A515A99}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A87CD59D-3FBC-40EF-8E80-41052A515A99}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {5C72F6A7-F4C3-42EF-A907-065F96E279D8}
+	EndGlobalSection
+EndGlobal
