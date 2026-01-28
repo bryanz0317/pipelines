@@ -1,0 +1,32 @@
+mode: ContinuousDeployment
+branches:
+    main:
+        regex: ^master$|^main$        
+        tag: ''
+        increment: Patch
+        prevent-increment-of-merged-branch-version: true
+        track-merge-target: false
+        tracks-release-branches: false
+        is-release-branch: false        
+    release:
+        tag: beta
+        increment: None
+        is-release-branch: true
+    develop:
+        mode: ContinuousDeployment
+        regex: ^dev(elop)?(ment)?$        
+        tag: alpha
+        increment: Minor
+        prevent-increment-of-merged-branch-version: false
+        track-merge-target: true
+        source-branches: []
+        tracks-release-branches: true
+        is-release-branch: false
+        is-mainline: false
+        pre-release-weight: 0
+
+    hotfix:
+        tag: hotfix
+ignore:
+  sha: []
+merge-message-formats: {}
