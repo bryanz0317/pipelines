@@ -32,7 +32,7 @@ namespace Pipelines
             {
                 delgate = handlerPipelines
                     .Reverse()
-                    .Aggregate(delgate, (next, pipeline) => r => pipeline.Execute(r, next));
+                    .Aggregate(delgate, (next, pipeline) => r => pipeline.Execute(r, handler, next));
             }
 
             if (_globalPipelines.Any())

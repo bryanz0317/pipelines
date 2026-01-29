@@ -14,7 +14,7 @@ namespace Pipelines
         where TRequest : class
         where TResponse : class
     {
-        Task<TResponse> Execute(TRequest request, Func<TRequest, Task<TResponse>> next);
+        Task<TResponse> Execute(TRequest request, THandler handler, Func<TRequest, Task<TResponse>> next);
     }
 
     /// <summary>

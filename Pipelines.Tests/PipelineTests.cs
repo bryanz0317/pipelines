@@ -73,7 +73,7 @@ namespace Pipelines.Tests
             {
             }
 
-            public async Task<TestResponse> Execute(TestRequest request, Func<TestRequest, Task<TestResponse>> next)
+            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, Task<TestResponse>> next)
             {
                 request.Value += ":hp" + _suffix;
                 TestResponse resp = await next(request);
@@ -90,7 +90,7 @@ namespace Pipelines.Tests
             {
             }
 
-            public async Task<TestResponse> Execute(TestRequest request, Func<TestRequest, Task<TestResponse>> next)
+            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, Task<TestResponse>> next)
             {
                 request.Value += ":hp" + _suffix;
                 TestResponse resp = await next(request);
@@ -101,16 +101,13 @@ namespace Pipelines.Tests
 
         private class HandlerPipelineSetsProperty : IRequestPipeline<TestHandler, TestRequest, TestResponse>
         {
-            private readonly TestHandler _handler;
-
-            public HandlerPipelineSetsProperty(TestHandler handler)
+            public HandlerPipelineSetsProperty()
             {
-                _handler = handler;
             }
 
-            public async Task<TestResponse> Execute(TestRequest request, Func<TestRequest, Task<TestResponse>> next)
+            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, Task<TestResponse>> next)
             {
-                _handler.TestObject = new object();
+                handler.TestObject = new object();
                 TestResponse resp = await next(request);
                 return resp;
             }
