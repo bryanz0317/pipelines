@@ -15,15 +15,15 @@ namespace Microsoft.Extensions.DependencyInjection
         /// Scans the configured assemblies for request handlers and registers them and any configured pipelines.
         /// </summary>
         /// <param name="services">The service collection to add registrations to.</param>
-        /// <param name="configure">Callback to configure <see cref="PipelineRegistrationOptions"/> (assemblies, pipelines).</param>
+        /// <param name="configure">Callback to configure <see cref="RegistrationOptions"/> (assemblies, pipelines).</param>
         /// <returns>The original <paramref name="services"/> instance for chaining.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configure"/> is null.</exception>
-        public static IServiceCollection AddPipelines(this IServiceCollection services, Action<PipelineRegistrationOptions> configure)
+        public static IServiceCollection AddPipelines(this IServiceCollection services, Action<RegistrationOptions> configure)
         {
             if (services is null) throw new ArgumentNullException(nameof(services));
             if (configure is null) throw new ArgumentNullException(nameof(configure));
 
-            var options = new PipelineRegistrationOptions();
+            var options = new RegistrationOptions();
             configure.Invoke(options);
 
             foreach (Assembly assembly in options.Assemblies)
@@ -44,7 +44,7 @@ namespace Microsoft.Extensions.DependencyInjection
                     if (type.IsAbstract || type.IsInterface) continue;
 
                     IEnumerable<Type> handlerIfaces = type.GetInterfaces()
-                        .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequestHandler<,>));
+                        .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IUseCase<,>));
 
                     foreach (Type iface in handlerIfaces)
                     {
@@ -53,6 +53,11 @@ namespace Microsoft.Extensions.DependencyInjection
 
                     services.AddTransient(type);
                 }
+            }
+
+            foreach (ServiceDescriptor behaviorDescriptor in options.HandlerBehaviorDescriptors)
+            {
+                services.Add(behaviorDescriptor);
             }
 
             foreach (ServiceDescriptor pipelineDescriptor in options.HandlerPipelineDescriptors)

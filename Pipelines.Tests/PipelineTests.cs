@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Pipelines.Tests
@@ -17,14 +18,15 @@ namespace Pipelines.Tests
                 opts.AddAssemblies(typeof(TestHandler).Assembly)
                     .AddHandlerSpecific<HandlerPipeline1, TestHandler, TestRequest, TestResponse>()
                     .AddHandlerSpecific<HandlerPipeline2, TestHandler, TestRequest, TestResponse>()
-                    .AddHandlerSpecific<HandlerPipelineSetsProperty, TestHandler, TestRequest, TestResponse>()
+                    .AddBehavior(typeof(CommandHandlerBehavior<>))
+                    .AddBehavior(typeof(TestHandlerBehavior<>))
                     .AddGlobal<GlobalPipeline>();
             });
 
             ServiceProvider provider = services.BuildServiceProvider();
 
             IPipeline pipeline = provider.GetRequiredService<IPipeline>();
-            TestResponse response = await pipeline.Send<TestHandler, TestRequest, TestResponse>(new TestRequest { Value = "r" });
+            TestResponse response = await pipeline.Execute<CommandHandler, TestRequest, TestResponse>(new TestRequest { Value = "r" });
 
             // Expected flow: global pipes from Pipeline ctor (X) then registered global (B then A), then handler pipelines (2 then 1), then handler
             // But implementation reverses each array and aggregates, so execution order is: constructor globals reversed (X), registered globals reversed (B,A) reversed? Need to assert final produced string
@@ -44,28 +46,54 @@ namespace Pipelines.Tests
 
             // Pipeline will be resolved from DI and global pipelines list will be empty
             IPipeline pipeline = provider.GetRequiredService<IPipeline>();
-            TestResponse response = await pipeline.Send<TestHandler, TestRequest, TestResponse>(new TestRequest { Value = "r" });
+            TestResponse response = await pipeline.Execute<TestHandler, TestRequest, TestResponse>(new TestRequest { Value = "r" });
 
             Assert.AreEqual("r:handled", response.Value);
         }
 
-        private class GlobalPipeline : IRequestPipeline
+        private class CommandBase
+        {
+            public object TestObject { get; set; }
+        }
+
+        private class CommandHandler : CommandBase, IUseCase<TestRequest, TestResponse>
+        {
+            public Task<TestResponse> Execute(TestRequest request, CancellationToken cancellationToken = default)
+            {
+                if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
+                return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
+            }
+        }
+
+        private class CommandHandlerBehavior<TBaseType> : IBehavior<TBaseType>
+            where TBaseType : CommandBase
+        {
+            public Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
+                where TRequest : class
+                where TResponse : class
+            {
+                handler.TestObject = new object();
+                return next(request, cancellationToken);
+            }
+        }
+
+        private class GlobalPipeline : IGlobalPipeline
         {
             public GlobalPipeline()
             { }
 
-            public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, Task<TResponse>> next)
+            public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
                 where TRequest : class
                 where TResponse : class
             {
                 dynamic r = request; r.Value += ":gp";
-                TResponse resp = await next(request);
+                TResponse resp = await next(request, CancellationToken.None);
                 dynamic s = resp; s.Value += ":gpout";
                 return resp;
             }
         }
 
-        private class HandlerPipeline1 : IRequestPipeline<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline1 : IUseCasePipeline<TestHandler, TestRequest, TestResponse>
         {
             private readonly string _suffix = "1";
 
@@ -73,16 +101,16 @@ namespace Pipelines.Tests
             {
             }
 
-            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, Task<TestResponse>> next)
+            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
             {
                 request.Value += ":hp" + _suffix;
-                TestResponse resp = await next(request);
+                TestResponse resp = await next(request, cancellationToken);
                 resp.Value += ":hpout" + _suffix;
                 return resp;
             }
         }
 
-        private class HandlerPipeline2 : IRequestPipeline<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline2 : IUseCasePipeline<TestHandler, TestRequest, TestResponse>
         {
             private readonly string _suffix = "2";
 
@@ -90,38 +118,31 @@ namespace Pipelines.Tests
             {
             }
 
-            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, Task<TestResponse>> next)
+            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
             {
                 request.Value += ":hp" + _suffix;
-                TestResponse resp = await next(request);
+                TestResponse resp = await next(request, cancellationToken);
                 resp.Value += ":hpout" + _suffix;
                 return resp;
             }
         }
 
-        private class HandlerPipelineSetsProperty : IRequestPipeline<TestHandler, TestRequest, TestResponse>
+        private class TestHandler : IUseCase<TestRequest, TestResponse>
         {
-            public HandlerPipelineSetsProperty()
+            public Task<TestResponse> Execute(TestRequest request, CancellationToken cancellationToken = default)
             {
-            }
-
-            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, Task<TestResponse>> next)
-            {
-                handler.TestObject = new object();
-                TestResponse resp = await next(request);
-                return resp;
+                return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
             }
         }
 
-        private class TestHandler : IRequestHandler<TestRequest, TestResponse>
+        private class TestHandlerBehavior<TBaseType> : IBehavior<TBaseType>
+                    where TBaseType : TestHandler
         {
-            public object TestObject { get; set; }
-
-            public Task<TestResponse> Execute(TestRequest request)
+            public Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
+                where TRequest : class
+                where TResponse : class
             {
-                if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
-
-                return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
+                return next(request, cancellationToken);
             }
         }
 
