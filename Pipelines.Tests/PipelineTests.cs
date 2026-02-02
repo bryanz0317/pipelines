@@ -15,7 +15,7 @@ namespace Pipelines.Tests
         }
 
         [TestMethod]
-        public async Task ExecuteMultipleBehaviorsNonIRequest()
+        public async Task ExecuteMultipleBehaviors()
         {
             var services = new ServiceCollection();
             services.AddPipelines(opts =>
