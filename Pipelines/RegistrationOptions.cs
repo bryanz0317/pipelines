@@ -33,40 +33,40 @@ namespace Microsoft.Extensions.DependencyInjection
             return this;
         }
 
-        public RegistrationOptions AddBehavior(System.Type behavior)
+        /// <summary>
+        /// Registers a handler-specific pipeline implementation for the given handler/request/response generic combination.
+        /// The pipeline will be registered as <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.
+        /// </summary>
+        /// <typeparam name="TBehavior">Concrete pipeline type implementing <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.</typeparam>
+        /// <typeparam name="THandler">Handler type implementing <see cref="IHandler{TRequest, TResponse}"/>.</typeparam>
+        /// <typeparam name="TRequest">Request type.</typeparam>
+        /// <typeparam name="TResponse">Response type.</typeparam>
+        /// <returns>The same <see cref="RegistrationOptions"/> instance for fluent configuration.</returns>
+        public RegistrationOptions AddBehavior<TBehavior, THandler, TRequest, TResponse>()
+            where TBehavior : class, IBehavior<THandler, TRequest, TResponse>
+            where THandler : IHandler<TRequest, TResponse>
+            where TRequest : class
+            where TResponse : class
         {
-            HandlerBehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<>), behavior));
+            HandlerPipelineDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<THandler, TRequest, TResponse>), typeof(TBehavior)));
             return this;
         }
 
         /// <summary>
         /// Registers a global pipeline implementation that will be resolved as <see cref="IGlobalPipeline"/>.
         /// </summary>
-        /// <typeparam name="TPipeline">Concrete pipeline type implementing <see cref="IGlobalPipeline"/>.</typeparam>
+        /// <typeparam name="TBehavior">Concrete pipeline type implementing <see cref="IGlobalPipeline"/>.</typeparam>
         /// <returns>The same <see cref="RegistrationOptions"/> instance for fluent configuration.</returns>
-        public RegistrationOptions AddGlobal<TPipeline>()
-            where TPipeline : class, IGlobalPipeline
+        public RegistrationOptions AddBehavior<TBehavior>()
+            where TBehavior : class, IBehavior
         {
-            GlobalPipelineDescriptors.Add(ServiceDescriptor.Transient(typeof(IGlobalPipeline), typeof(TPipeline)));
+            GlobalPipelineDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior), typeof(TBehavior)));
             return this;
         }
 
-        /// <summary>
-        /// Registers a handler-specific pipeline implementation for the given handler/request/response generic combination.
-        /// The pipeline will be registered as <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.
-        /// </summary>
-        /// <typeparam name="THandlerPipelineType">Concrete pipeline type implementing <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.</typeparam>
-        /// <typeparam name="THandler">Handler type implementing <see cref="IHandler{TRequest, TResponse}"/>.</typeparam>
-        /// <typeparam name="TRequest">Request type.</typeparam>
-        /// <typeparam name="TResponse">Response type.</typeparam>
-        /// <returns>The same <see cref="RegistrationOptions"/> instance for fluent configuration.</returns>
-        public RegistrationOptions AddHandlerSpecific<THandlerPipelineType, THandler, TRequest, TResponse>()
-            where THandlerPipelineType : class, IHandlerPipeline<THandler, TRequest, TResponse>
-            where THandler : IHandler<TRequest, TResponse>
-            where TRequest : class
-            where TResponse : class
+        public RegistrationOptions AddOpenBehavior(System.Type behavior)
         {
-            HandlerPipelineDescriptors.Add(ServiceDescriptor.Transient(typeof(IHandlerPipeline<THandler, TRequest, TResponse>), typeof(THandlerPipelineType)));
+            HandlerBehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<>), behavior));
             return this;
         }
     }

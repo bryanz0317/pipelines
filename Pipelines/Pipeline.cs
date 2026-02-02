@@ -31,7 +31,7 @@ namespace Pipelines
                     .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
             }
 
-            IHandlerPipeline<THandler, TRequest, TResponse>[] handlerPipelines = _serviceProvider.GetServices<IHandlerPipeline<THandler, TRequest, TResponse>>().ToArray();
+            IBehavior<THandler, TRequest, TResponse>[] handlerPipelines = _serviceProvider.GetServices<IBehavior<THandler, TRequest, TResponse>>().ToArray();
             if (handlerPipelines.Any())
             {
                 handleDelegate = handlerPipelines
@@ -39,7 +39,7 @@ namespace Pipelines
                     .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
             }
 
-            IGlobalPipeline[] globalPipelines = _serviceProvider.GetServices<IGlobalPipeline>().ToArray();
+            IBehavior[] globalPipelines = _serviceProvider.GetServices<IBehavior>().ToArray();
             if (globalPipelines.Any())
             {
                 handleDelegate = globalPipelines

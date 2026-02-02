@@ -21,11 +21,11 @@ namespace Pipelines.Tests
             services.AddPipelines(opts =>
             {
                 opts.AddAssemblies(typeof(TestHandler).Assembly)
-                    .AddHandlerSpecific<HandlerPipeline1, TestHandler, TestRequest, TestResponse>()
-                    .AddHandlerSpecific<HandlerPipeline2, TestHandler, TestRequest, TestResponse>()
-                    .AddBehavior(typeof(CommandHandlerBehavior<>))
-                    .AddBehavior(typeof(TestHandlerBehavior<>))
-                    .AddGlobal<GlobalPipeline>();
+                    .AddBehavior<HandlerPipeline1, TestHandler, TestRequest, TestResponse>()
+                    .AddBehavior<HandlerPipeline2, TestHandler, TestRequest, TestResponse>()
+                    .AddOpenBehavior(typeof(CommandHandlerBehavior<>))
+                    .AddOpenBehavior(typeof(TestHandlerBehavior<>))
+                    .AddBehavior<GlobalBehavior>();
             });
 
             ServiceProvider provider = services.BuildServiceProvider();
@@ -77,9 +77,9 @@ namespace Pipelines.Tests
             }
         }
 
-        private class GlobalPipeline : IGlobalPipeline
+        private class GlobalBehavior : IBehavior
         {
-            public GlobalPipeline()
+            public GlobalBehavior()
             { }
 
             public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
@@ -91,7 +91,7 @@ namespace Pipelines.Tests
             }
         }
 
-        private class HandlerPipeline1 : IHandlerPipeline<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline1 : IBehavior<TestHandler, TestRequest, TestResponse>
         {
             private readonly string _suffix = "1";
 
@@ -108,7 +108,7 @@ namespace Pipelines.Tests
             }
         }
 
-        private class HandlerPipeline2 : IHandlerPipeline<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline2 : IBehavior<TestHandler, TestRequest, TestResponse>
         {
             private readonly string _suffix = "2";
 
