@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +32,7 @@ namespace Pipelines
         {
             Func<TRequest, CancellationToken, Task<TResponse>> handleDelegate = handler.Handle;
 
-            IBehavior<THandler>[] handlerBehavior = _serviceProvider.GetServices<IBehavior<THandler>>().ToArray();
+            IEnumerable<IBehavior<THandler>> handlerBehavior = _serviceProvider.GetServices<IBehavior<THandler>>();
             if (handlerBehavior.Any())
             {
                 handleDelegate = handlerBehavior
@@ -39,7 +40,7 @@ namespace Pipelines
                     .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
             }
 
-            IBehavior[] globalPipelines = _serviceProvider.GetServices<IBehavior>().ToArray();
+            IEnumerable<IBehavior> globalPipelines = _serviceProvider.GetServices<IBehavior>();
             if (globalPipelines.Any())
             {
                 handleDelegate = globalPipelines
