@@ -44,7 +44,7 @@ namespace Microsoft.Extensions.DependencyInjection
                     if (type.IsAbstract || type.IsInterface) continue;
 
                     IEnumerable<Type> handlerIfaces = type.GetInterfaces()
-                        .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IUseCase<,>));
+                        .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IHandler<,>));
 
                     foreach (Type iface in handlerIfaces)
                     {
@@ -70,7 +70,7 @@ namespace Microsoft.Extensions.DependencyInjection
                 services.Add(globalPipelineDescriptor);
             }
 
-            services.AddSingleton<IPipeline, Pipeline>();
+            services.AddTransient<IPipeline, Pipeline>();
 
             return services;
         }

@@ -1,6 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,49 +8,46 @@ namespace Pipelines
 {
     public class Pipeline : IPipeline
     {
-        private readonly IGlobalPipeline[] _globalPipelines;
         private readonly IServiceProvider _serviceProvider;
 
         public Pipeline(
-            IServiceProvider serviceProvider,
-            IEnumerable<IGlobalPipeline> globalPipelines)
+            IServiceProvider serviceProvider)
         {
             _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-            _globalPipelines = globalPipelines?.ToArray() ?? throw new ArgumentNullException(nameof(globalPipelines));
         }
 
         public async Task<TResponse> Execute<THandler, TRequest, TResponse>(TRequest request, CancellationToken cancellationToken = default)
-            where THandler : class, IUseCase<TRequest, TResponse>
-            where TRequest : class
-            where TResponse : class
+            where THandler : IHandler<TRequest, TResponse>
         {
             THandler handler = _serviceProvider.GetRequiredService<THandler>();
-            Func<TRequest, CancellationToken, Task<TResponse>> delgate = handler.Execute;
+
+            Func<TRequest, CancellationToken, Task<TResponse>> handleDelegate = handler.Handle;
 
             IBehavior<THandler>[] handlerBehavior = _serviceProvider.GetServices<IBehavior<THandler>>().ToArray();
             if (handlerBehavior.Any())
             {
-                delgate = handlerBehavior
+                handleDelegate = handlerBehavior
                     .Reverse()
-                    .Aggregate(delgate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
+                    .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
             }
 
-            IUseCasePipeline<THandler, TRequest, TResponse>[] handlerPipelines = _serviceProvider.GetServices<IUseCasePipeline<THandler, TRequest, TResponse>>().ToArray();
+            IHandlerPipeline<THandler, TRequest, TResponse>[] handlerPipelines = _serviceProvider.GetServices<IHandlerPipeline<THandler, TRequest, TResponse>>().ToArray();
             if (handlerPipelines.Any())
             {
-                delgate = handlerPipelines
+                handleDelegate = handlerPipelines
                     .Reverse()
-                    .Aggregate(delgate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
+                    .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
             }
 
-            if (_globalPipelines.Any())
+            IGlobalPipeline[] globalPipelines = _serviceProvider.GetServices<IGlobalPipeline>().ToArray();
+            if (globalPipelines.Any())
             {
-                delgate = _globalPipelines
+                handleDelegate = globalPipelines
                     .Reverse()
-                    .Aggregate(delgate, (next, gp) => (r, ct) => gp.Execute(r, next, ct));
+                    .Aggregate(handleDelegate, (next, gp) => (r, ct) => gp.Execute(r, next, ct));
             }
 
-            return await delgate(request, cancellationToken).ConfigureAwait(false);
+            return await handleDelegate(request, cancellationToken).ConfigureAwait(false);
         }
     }
 }

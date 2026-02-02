@@ -9,6 +9,11 @@ namespace Pipelines.Tests
     [TestClass]
     public class PipelineTests
     {
+        private interface ICommand
+        {
+            public object TestObject { get; set; }
+        }
+
         [TestMethod]
         public async Task Send_Applies_Handler_Pipelines_And_Global_Pipelines_In_Correct_Order()
         {
@@ -51,14 +56,11 @@ namespace Pipelines.Tests
             Assert.AreEqual("r:handled", response.Value);
         }
 
-        private class CommandBase
+        private class CommandHandler : IHandler<TestRequest, TestResponse>, ICommand
         {
             public object TestObject { get; set; }
-        }
 
-        private class CommandHandler : CommandBase, IUseCase<TestRequest, TestResponse>
-        {
-            public Task<TestResponse> Execute(TestRequest request, CancellationToken cancellationToken = default)
+            public Task<TestResponse> Handle(TestRequest request, CancellationToken cancellationToken = default)
             {
                 if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
                 return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
@@ -66,11 +68,9 @@ namespace Pipelines.Tests
         }
 
         private class CommandHandlerBehavior<TBaseType> : IBehavior<TBaseType>
-            where TBaseType : CommandBase
+            where TBaseType : ICommand
         {
             public Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
-                where TRequest : class
-                where TResponse : class
             {
                 handler.TestObject = new object();
                 return next(request, cancellationToken);
@@ -83,8 +83,6 @@ namespace Pipelines.Tests
             { }
 
             public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
-                where TRequest : class
-                where TResponse : class
             {
                 dynamic r = request; r.Value += ":gp";
                 TResponse resp = await next(request, CancellationToken.None);
@@ -93,7 +91,7 @@ namespace Pipelines.Tests
             }
         }
 
-        private class HandlerPipeline1 : IUseCasePipeline<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline1 : IHandlerPipeline<TestHandler, TestRequest, TestResponse>
         {
             private readonly string _suffix = "1";
 
@@ -110,7 +108,7 @@ namespace Pipelines.Tests
             }
         }
 
-        private class HandlerPipeline2 : IUseCasePipeline<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline2 : IHandlerPipeline<TestHandler, TestRequest, TestResponse>
         {
             private readonly string _suffix = "2";
 
@@ -127,9 +125,9 @@ namespace Pipelines.Tests
             }
         }
 
-        private class TestHandler : IUseCase<TestRequest, TestResponse>
+        private class TestHandler : IHandler<TestRequest, TestResponse>
         {
-            public Task<TestResponse> Execute(TestRequest request, CancellationToken cancellationToken = default)
+            public Task<TestResponse> Handle(TestRequest request, CancellationToken cancellationToken = default)
             {
                 return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
             }
@@ -139,8 +137,6 @@ namespace Pipelines.Tests
                     where TBaseType : TestHandler
         {
             public Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
-                where TRequest : class
-                where TResponse : class
             {
                 return next(request, cancellationToken);
             }

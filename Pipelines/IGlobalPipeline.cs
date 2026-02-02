@@ -10,8 +10,6 @@ namespace Pipelines
     /// </summary>
     public interface IGlobalPipeline
     {
-        Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
-            where TRequest : class
-            where TResponse : class;
+        Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default);
     }
 }

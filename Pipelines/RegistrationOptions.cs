@@ -35,7 +35,7 @@ namespace Microsoft.Extensions.DependencyInjection
 
         public RegistrationOptions AddBehavior(System.Type behavior)
         {
-            HandlerBehaviorDescriptors.Add(ServiceDescriptor.Singleton(typeof(IBehavior<>), behavior));
+            HandlerBehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<>), behavior));
             return this;
         }
 
@@ -47,26 +47,26 @@ namespace Microsoft.Extensions.DependencyInjection
         public RegistrationOptions AddGlobal<TPipeline>()
             where TPipeline : class, IGlobalPipeline
         {
-            GlobalPipelineDescriptors.Add(ServiceDescriptor.Singleton(typeof(IGlobalPipeline), typeof(TPipeline)));
+            GlobalPipelineDescriptors.Add(ServiceDescriptor.Transient(typeof(IGlobalPipeline), typeof(TPipeline)));
             return this;
         }
 
         /// <summary>
         /// Registers a handler-specific pipeline implementation for the given handler/request/response generic combination.
-        /// The pipeline will be registered as <see cref="IUseCasePipeline{THandler, TRequest, TResponse}"/>.
+        /// The pipeline will be registered as <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.
         /// </summary>
-        /// <typeparam name="THandlerPipelineType">Concrete pipeline type implementing <see cref="IUseCasePipeline{THandler, TRequest, TResponse}"/>.</typeparam>
-        /// <typeparam name="THandler">Handler type implementing <see cref="IUseCase{TRequest, TResponse}"/>.</typeparam>
+        /// <typeparam name="THandlerPipelineType">Concrete pipeline type implementing <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.</typeparam>
+        /// <typeparam name="THandler">Handler type implementing <see cref="IHandler{TRequest, TResponse}"/>.</typeparam>
         /// <typeparam name="TRequest">Request type.</typeparam>
         /// <typeparam name="TResponse">Response type.</typeparam>
         /// <returns>The same <see cref="RegistrationOptions"/> instance for fluent configuration.</returns>
         public RegistrationOptions AddHandlerSpecific<THandlerPipelineType, THandler, TRequest, TResponse>()
-            where THandlerPipelineType : class, IUseCasePipeline<THandler, TRequest, TResponse>
-            where THandler : IUseCase<TRequest, TResponse>
+            where THandlerPipelineType : class, IHandlerPipeline<THandler, TRequest, TResponse>
+            where THandler : IHandler<TRequest, TResponse>
             where TRequest : class
             where TResponse : class
         {
-            HandlerPipelineDescriptors.Add(ServiceDescriptor.Singleton(typeof(IUseCasePipeline<THandler, TRequest, TResponse>), typeof(THandlerPipelineType)));
+            HandlerPipelineDescriptors.Add(ServiceDescriptor.Transient(typeof(IHandlerPipeline<THandler, TRequest, TResponse>), typeof(THandlerPipelineType)));
             return this;
         }
     }

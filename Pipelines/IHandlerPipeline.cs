@@ -10,10 +10,8 @@ namespace Pipelines
     /// <typeparam name="THandler"></typeparam>
     /// <typeparam name="TRequest"></typeparam>
     /// <typeparam name="TResponse"></typeparam>
-    public interface IUseCasePipeline<THandler, TRequest, TResponse>
-        where THandler : IUseCase<TRequest, TResponse>
-        where TRequest : class
-        where TResponse : class
+    public interface IHandlerPipeline<THandler, TRequest, TResponse>
+        where THandler : IHandler<TRequest, TResponse>
     {
         Task<TResponse> Execute(TRequest request, THandler handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default);
     }
