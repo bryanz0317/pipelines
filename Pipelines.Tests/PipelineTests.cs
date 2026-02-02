@@ -15,14 +15,12 @@ namespace Pipelines.Tests
         }
 
         [TestMethod]
-        public async Task Send_Applies_Handler_Pipelines_And_Global_Pipelines_In_Correct_Order()
+        public async Task ExecuteMultipleBehaviorsNonIRequest()
         {
             var services = new ServiceCollection();
             services.AddPipelines(opts =>
             {
                 opts.AddAssemblies(typeof(TestHandler).Assembly)
-                    .AddBehavior<HandlerPipeline1, TestHandler, TestRequest, TestResponse>()
-                    .AddBehavior<HandlerPipeline2, TestHandler, TestRequest, TestResponse>()
                     .AddOpenBehavior(typeof(CommandHandlerBehavior<>))
                     .AddOpenBehavior(typeof(TestHandlerBehavior<>))
                     .AddBehavior<GlobalBehavior>();
@@ -31,7 +29,7 @@ namespace Pipelines.Tests
             ServiceProvider provider = services.BuildServiceProvider();
 
             IPipeline pipeline = provider.GetRequiredService<IPipeline>();
-            TestResponse response = await pipeline.Execute<CommandHandler, TestRequest, TestResponse>(new TestRequest { Value = "r" });
+            TestResponse response = await pipeline.Execute<CommandHandler, TestNoInterfaceRequest, TestResponse>(new TestNoInterfaceRequest { Value = "r" });
 
             // Expected flow: global pipes from Pipeline ctor (X) then registered global (B then A), then handler pipelines (2 then 1), then handler
             // But implementation reverses each array and aggregates, so execution order is: constructor globals reversed (X), registered globals reversed (B,A) reversed? Need to assert final produced string
@@ -40,7 +38,7 @@ namespace Pipelines.Tests
         }
 
         [TestMethod]
-        public async Task Send_Invokes_Handler_When_No_Pipelines()
+        public async Task ExecuteNoBehaviors()
         {
             var services = new ServiceCollection();
             services.AddPipelines(opts =>
@@ -51,16 +49,16 @@ namespace Pipelines.Tests
 
             // Pipeline will be resolved from DI and global pipelines list will be empty
             IPipeline pipeline = provider.GetRequiredService<IPipeline>();
-            TestResponse response = await pipeline.Execute<TestHandler, TestRequest, TestResponse>(new TestRequest { Value = "r" });
+            TestResponse response = await pipeline.Execute<TestHandler, TestNoInterfaceRequest, TestResponse>(new TestNoInterfaceRequest { Value = "r" });
 
             Assert.AreEqual("r:handled", response.Value);
         }
 
-        private class CommandHandler : IHandler<TestRequest, TestResponse>, ICommand
+        private class CommandHandler : IHandler<TestNoInterfaceRequest, TestResponse>, ICommand
         {
             public object TestObject { get; set; }
 
-            public Task<TestResponse> Handle(TestRequest request, CancellationToken cancellationToken = default)
+            public Task<TestResponse> Handle(TestNoInterfaceRequest request, CancellationToken cancellationToken = default)
             {
                 if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
                 return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
@@ -91,7 +89,7 @@ namespace Pipelines.Tests
             }
         }
 
-        private class HandlerPipeline1 : IBehavior<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline1 : IBehavior<TestHandler, TestNoInterfaceRequest, TestResponse>
         {
             private readonly string _suffix = "1";
 
@@ -99,7 +97,7 @@ namespace Pipelines.Tests
             {
             }
 
-            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
+            public async Task<TestResponse> Execute(TestNoInterfaceRequest request, TestHandler handler, Func<TestNoInterfaceRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
             {
                 request.Value += ":hp" + _suffix;
                 TestResponse resp = await next(request, cancellationToken);
@@ -108,7 +106,7 @@ namespace Pipelines.Tests
             }
         }
 
-        private class HandlerPipeline2 : IBehavior<TestHandler, TestRequest, TestResponse>
+        private class HandlerPipeline2 : IBehavior<TestHandler, TestNoInterfaceRequest, TestResponse>
         {
             private readonly string _suffix = "2";
 
@@ -116,7 +114,7 @@ namespace Pipelines.Tests
             {
             }
 
-            public async Task<TestResponse> Execute(TestRequest request, TestHandler handler, Func<TestRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
+            public async Task<TestResponse> Execute(TestNoInterfaceRequest request, TestHandler handler, Func<TestNoInterfaceRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
             {
                 request.Value += ":hp" + _suffix;
                 TestResponse resp = await next(request, cancellationToken);
@@ -125,9 +123,9 @@ namespace Pipelines.Tests
             }
         }
 
-        private class TestHandler : IHandler<TestRequest, TestResponse>
+        private class TestHandler : IHandler<TestNoInterfaceRequest, TestResponse>
         {
-            public Task<TestResponse> Handle(TestRequest request, CancellationToken cancellationToken = default)
+            public Task<TestResponse> Handle(TestNoInterfaceRequest request, CancellationToken cancellationToken = default)
             {
                 return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
             }
@@ -142,7 +140,7 @@ namespace Pipelines.Tests
             }
         }
 
-        private class TestRequest
+        private class TestNoInterfaceRequest
         {
             public string Value { get; set; }
         }

@@ -21,20 +21,20 @@ namespace Pipelines
         {
             THandler handler = _serviceProvider.GetRequiredService<THandler>();
 
+            Func<TRequest, CancellationToken, Task<TResponse>> handleDelegate = WrapPipeline<THandler, TRequest, TResponse>(handler, request, cancellationToken);
+
+            return await handleDelegate(request, cancellationToken).ConfigureAwait(false);
+        }
+
+        private Func<TRequest, CancellationToken, Task<TResponse>> WrapPipeline<THandler, TRequest, TResponse>(THandler handler, TRequest request, CancellationToken cancellationToken = default)
+            where THandler : IHandler<TRequest, TResponse>
+        {
             Func<TRequest, CancellationToken, Task<TResponse>> handleDelegate = handler.Handle;
 
             IBehavior<THandler>[] handlerBehavior = _serviceProvider.GetServices<IBehavior<THandler>>().ToArray();
             if (handlerBehavior.Any())
             {
                 handleDelegate = handlerBehavior
-                    .Reverse()
-                    .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
-            }
-
-            IBehavior<THandler, TRequest, TResponse>[] handlerPipelines = _serviceProvider.GetServices<IBehavior<THandler, TRequest, TResponse>>().ToArray();
-            if (handlerPipelines.Any())
-            {
-                handleDelegate = handlerPipelines
                     .Reverse()
                     .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
             }
@@ -47,7 +47,7 @@ namespace Pipelines
                     .Aggregate(handleDelegate, (next, gp) => (r, ct) => gp.Execute(r, next, ct));
             }
 
-            return await handleDelegate(request, cancellationToken).ConfigureAwait(false);
+            return handleDelegate;
         }
     }
 }

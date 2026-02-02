@@ -34,25 +34,6 @@ namespace Microsoft.Extensions.DependencyInjection
         }
 
         /// <summary>
-        /// Registers a handler-specific pipeline implementation for the given handler/request/response generic combination.
-        /// The pipeline will be registered as <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.
-        /// </summary>
-        /// <typeparam name="TBehavior">Concrete pipeline type implementing <see cref="IHandlerPipeline{THandler, TRequest, TResponse}"/>.</typeparam>
-        /// <typeparam name="THandler">Handler type implementing <see cref="IHandler{TRequest, TResponse}"/>.</typeparam>
-        /// <typeparam name="TRequest">Request type.</typeparam>
-        /// <typeparam name="TResponse">Response type.</typeparam>
-        /// <returns>The same <see cref="RegistrationOptions"/> instance for fluent configuration.</returns>
-        public RegistrationOptions AddBehavior<TBehavior, THandler, TRequest, TResponse>()
-            where TBehavior : class, IBehavior<THandler, TRequest, TResponse>
-            where THandler : IHandler<TRequest, TResponse>
-            where TRequest : class
-            where TResponse : class
-        {
-            HandlerPipelineDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<THandler, TRequest, TResponse>), typeof(TBehavior)));
-            return this;
-        }
-
-        /// <summary>
         /// Registers a global pipeline implementation that will be resolved as <see cref="IGlobalPipeline"/>.
         /// </summary>
         /// <typeparam name="TBehavior">Concrete pipeline type implementing <see cref="IGlobalPipeline"/>.</typeparam>
