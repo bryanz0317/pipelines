@@ -60,12 +60,7 @@ namespace Microsoft.Extensions.DependencyInjection
                 services.Add(behaviorDescriptor);
             }
 
-            foreach (ServiceDescriptor pipelineDescriptor in options.HandlerPipelineDescriptors)
-            {
-                services.Add(pipelineDescriptor);
-            }
-
-            foreach (ServiceDescriptor globalPipelineDescriptor in options.GlobalPipelineDescriptors)
+            foreach (ServiceDescriptor globalPipelineDescriptor in options.GlobalBehaviorDescriptors)
             {
                 services.Add(globalPipelineDescriptor);
             }
