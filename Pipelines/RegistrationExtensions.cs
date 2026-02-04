@@ -44,7 +44,10 @@ namespace Microsoft.Extensions.DependencyInjection
                     if (type.IsAbstract || type.IsInterface) continue;
 
                     IEnumerable<Type> handlerIfaces = type.GetInterfaces()
-                        .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IHandler<,>));
+                        .Where(i => i.IsGenericType &&
+                        (i.GetGenericTypeDefinition() == typeof(IHandler<,>) ||
+                         i.GetGenericTypeDefinition() == typeof(IHandler<>)
+                        ));
 
                     foreach (Type iface in handlerIfaces)
                     {

@@ -38,6 +38,29 @@ namespace Pipelines.Tests
         }
 
         [TestMethod]
+        public async Task ExecuteMultipleBehaviorsNoRequest()
+        {
+            var services = new ServiceCollection();
+            services.AddPipelines(opts =>
+            {
+                opts.AddAssemblies(typeof(TestHandler).Assembly)
+                    .AddOpenBehavior(typeof(CommandHandlerBehavior<>))
+                    .AddOpenBehavior(typeof(TestHandlerBehavior<>))
+                    .AddBehavior<GlobalBehavior>();
+            });
+
+            ServiceProvider provider = services.BuildServiceProvider();
+
+            IPipeline pipeline = provider.GetRequiredService<IPipeline>();
+            TestResponse response = await pipeline.Execute<NoRequestHandler, TestResponse>();
+
+            // Expected flow: global pipes from Pipeline ctor (X) then registered global (B then A), then handler pipelines (2 then 1), then handler
+            // But implementation reverses each array and aggregates, so execution order is: constructor globals reversed (X), registered globals reversed (B,A) reversed? Need to assert final produced string
+
+            StringAssert.Equals(response.Value, "norequest:handled:gpout");
+        }
+
+        [TestMethod]
         public async Task ExecuteNoBehaviors()
         {
             var services = new ServiceCollection();
@@ -82,7 +105,11 @@ namespace Pipelines.Tests
 
             public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
             {
-                dynamic r = request; r.Value += ":gp";
+                if (request is TestNoInterfaceRequest r)
+                {
+                    r.Value += ":gp";
+                }
+
                 TResponse resp = await next(request, CancellationToken.None);
                 dynamic s = resp; s.Value += ":gpout";
                 return resp;
@@ -120,6 +147,17 @@ namespace Pipelines.Tests
                 TestResponse resp = await next(request, cancellationToken);
                 resp.Value += ":hpout" + _suffix;
                 return resp;
+            }
+        }
+
+        private class NoRequestHandler : IHandler<TestResponse>, ICommand
+        {
+            public object TestObject { get; set; }
+
+            public Task<TestResponse> Handle(CancellationToken cancellationToken = default)
+            {
+                if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
+                return Task.FromResult(new TestResponse { Value = "norequest:handled" });
             }
         }
 

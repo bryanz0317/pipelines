@@ -42,5 +42,30 @@ namespace Pipelines
 
             return await handleDelegate(request, cancellationToken).ConfigureAwait(false);
         }
+
+        public async Task<TResponse> Execute<THandler, TResponse>(CancellationToken cancellationToken = default) where THandler : IHandler<TResponse>
+        {
+            THandler handler = _serviceProvider.GetRequiredService<THandler>();
+
+            Func<object, CancellationToken, Task<TResponse>> handleDelegate = (r, c) => handler.Handle(c);
+
+            IEnumerable<IBehavior<THandler>> handlerBehavior = _serviceProvider.GetServices<IBehavior<THandler>>();
+            if (handlerBehavior.Any())
+            {
+                handleDelegate = handlerBehavior
+                    .Reverse()
+                    .Aggregate(handleDelegate, (next, pipeline) => (r, ct) => pipeline.Execute(r, handler, next, ct));
+            }
+
+            IEnumerable<IBehavior> globalBehavior = _serviceProvider.GetServices<IBehavior>();
+            if (globalBehavior.Any())
+            {
+                handleDelegate = globalBehavior
+                    .Reverse()
+                    .Aggregate(handleDelegate, (next, gp) => (r, ct) => gp.Execute(r, next, ct));
+            }
+
+            return await handleDelegate(new object(), cancellationToken).ConfigureAwait(false);
+        }
     }
 }

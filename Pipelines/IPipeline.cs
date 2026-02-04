@@ -7,5 +7,8 @@ namespace Pipelines
     {
         Task<TResponse> Execute<THandler, TRequest, TResponse>(TRequest request, CancellationToken cancellationToken = default)
             where THandler : IHandler<TRequest, TResponse>;
+
+        Task<TResponse> Execute<THandler, TResponse>(CancellationToken cancellationToken = default)
+            where THandler : IHandler<TResponse>;
     }
 }

@@ -12,4 +12,9 @@ namespace Pipelines
     {
         Task<TResponse> Handle(TRequest request, CancellationToken cancellationToken = default);
     }
+
+    public interface IHandler<TResponse>
+    {
+        Task<TResponse> Handle(CancellationToken cancellationToken = default);
+    }
 }
