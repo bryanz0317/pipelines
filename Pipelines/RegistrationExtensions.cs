@@ -58,14 +58,9 @@ namespace Microsoft.Extensions.DependencyInjection
                 }
             }
 
-            foreach (ServiceDescriptor behaviorDescriptor in options.HandlerBehaviorDescriptors)
+            foreach (ServiceDescriptor behaviorDescriptor in options.BehaviorDescriptors)
             {
                 services.Add(behaviorDescriptor);
-            }
-
-            foreach (ServiceDescriptor globalPipelineDescriptor in options.GlobalBehaviorDescriptors)
-            {
-                services.Add(globalPipelineDescriptor);
             }
 
             services.AddTransient<IPipeline, Pipeline>();

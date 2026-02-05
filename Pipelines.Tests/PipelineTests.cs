@@ -9,55 +9,9 @@ namespace Pipelines.Tests
     [TestClass]
     public class PipelineTests
     {
-        private interface ICommand
+        private interface IScopedHandler
         {
             public object TestObject { get; set; }
-        }
-
-        [TestMethod]
-        public async Task ExecuteMultipleBehaviors()
-        {
-            var services = new ServiceCollection();
-            services.AddPipelines(opts =>
-            {
-                opts.AddAssemblies(typeof(TestHandler).Assembly)
-                    .AddOpenBehavior(typeof(CommandHandlerBehavior<>))
-                    .AddOpenBehavior(typeof(TestHandlerBehavior<>))
-                    .AddBehavior<GlobalBehavior>();
-            });
-
-            ServiceProvider provider = services.BuildServiceProvider();
-
-            IPipeline pipeline = provider.GetRequiredService<IPipeline>();
-            TestResponse response = await pipeline.Execute<CommandHandler, TestNoInterfaceRequest, TestResponse>(new TestNoInterfaceRequest { Value = "r" });
-
-            // Expected flow: global pipes from Pipeline ctor (X) then registered global (B then A), then handler pipelines (2 then 1), then handler
-            // But implementation reverses each array and aggregates, so execution order is: constructor globals reversed (X), registered globals reversed (B,A) reversed? Need to assert final produced string
-
-            StringAssert.Equals(response.Value, "r:gp:hp1:hp2:handled:hpout2:hpout1:gpout");
-        }
-
-        [TestMethod]
-        public async Task ExecuteMultipleBehaviorsNoRequest()
-        {
-            var services = new ServiceCollection();
-            services.AddPipelines(opts =>
-            {
-                opts.AddAssemblies(typeof(TestHandler).Assembly)
-                    .AddOpenBehavior(typeof(CommandHandlerBehavior<>))
-                    .AddOpenBehavior(typeof(TestHandlerBehavior<>))
-                    .AddBehavior<GlobalBehavior>();
-            });
-
-            ServiceProvider provider = services.BuildServiceProvider();
-
-            IPipeline pipeline = provider.GetRequiredService<IPipeline>();
-            TestResponse response = await pipeline.Execute<NoRequestHandler, TestResponse>();
-
-            // Expected flow: global pipes from Pipeline ctor (X) then registered global (B then A), then handler pipelines (2 then 1), then handler
-            // But implementation reverses each array and aggregates, so execution order is: constructor globals reversed (X), registered globals reversed (B,A) reversed? Need to assert final produced string
-
-            StringAssert.Equals(response.Value, "norequest:handled:gpout");
         }
 
         [TestMethod]
@@ -66,124 +20,142 @@ namespace Pipelines.Tests
             var services = new ServiceCollection();
             services.AddPipelines(opts =>
             {
-                opts.AddAssemblies(typeof(TestHandler).Assembly);
+                opts.AddAssemblies(typeof(HandlerTest).Assembly);
             });
             ServiceProvider provider = services.BuildServiceProvider();
 
-            // Pipeline will be resolved from DI and global pipelines list will be empty
             IPipeline pipeline = provider.GetRequiredService<IPipeline>();
-            TestResponse response = await pipeline.Execute<TestHandler, TestNoInterfaceRequest, TestResponse>(new TestNoInterfaceRequest { Value = "r" });
+            ResponseTest response = await pipeline.Execute<HandlerTest, RequestTest, ResponseTest>(new RequestTest { Value = "r" });
 
             Assert.AreEqual("r:handled", response.Value);
         }
 
-        private class CommandHandler : IHandler<TestNoInterfaceRequest, TestResponse>, ICommand
+        [TestMethod]
+        public async Task ExecuteNoRequest()
         {
-            public object TestObject { get; set; }
+            ServiceProvider provider = CreateServiceProvider();
 
-            public Task<TestResponse> Handle(TestNoInterfaceRequest request, CancellationToken cancellationToken = default)
-            {
-                if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
-                return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
-            }
+            IPipeline pipeline = provider.GetRequiredService<IPipeline>();
+            ResponseTest response = await pipeline.Execute<HandlerNoRequest, ResponseTest>();
+
+            Assert.AreEqual(response.Value, ":handled:gbout");
         }
 
-        private class CommandHandlerBehavior<TBaseType> : IBehavior<TBaseType>
-            where TBaseType : ICommand
+        [TestMethod]
+        public async Task ExecuteScoped()
         {
-            public Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
-            {
-                handler.TestObject = new object();
-                return next(request, cancellationToken);
-            }
+            ServiceProvider provider = CreateServiceProvider();
+
+            IPipeline pipeline = provider.GetRequiredService<IPipeline>();
+            ResponseTest response = await pipeline.Execute<HandlerScoped, RequestTest, ResponseTest>(new RequestTest { Value = "r" });
+
+            Assert.AreEqual(response.Value, "r:gb:sb:handled:sbout:gbout");
         }
 
-        private class GlobalBehavior : IBehavior
+        private static ServiceProvider CreateServiceProvider()
         {
-            public GlobalBehavior()
+            var services = new ServiceCollection();
+            services.AddPipelines(opts =>
+            {
+                opts.AddAssemblies(typeof(HandlerTest).Assembly)
+                    .AddBehavior<BehaviorGlobal>()
+                    .AddOpenBehavior(typeof(BehaviorScopedHandler<>))
+                    .AddOpenBehavior(typeof(BehaviorTestHandler<>));
+            });
+
+            ServiceProvider provider = services.BuildServiceProvider();
+            return provider;
+        }
+
+        private class BehaviorGlobal : IBehavior
+        {
+            public BehaviorGlobal()
             { }
 
             public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
             {
-                if (request is TestNoInterfaceRequest r)
+                if (request is RequestTest r)
                 {
-                    r.Value += ":gp";
+                    r.Value += ":gb";
                 }
 
                 TResponse resp = await next(request, CancellationToken.None);
-                dynamic s = resp; s.Value += ":gpout";
+
+                dynamic s = resp; s.Value += ":gbout";
                 return resp;
             }
         }
 
-        private class HandlerPipeline1 : IBehavior<TestHandler, TestNoInterfaceRequest, TestResponse>
+        private class BehaviorScopedHandler<TBaseType> : IBehavior<TBaseType>
+                                    where TBaseType : IScopedHandler
         {
-            private readonly string _suffix = "1";
-
-            public HandlerPipeline1()
+            public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
             {
-            }
+                if (!(request is RequestTest)) throw new ArgumentException("Request is not of expected type");
 
-            public async Task<TestResponse> Execute(TestNoInterfaceRequest request, TestHandler handler, Func<TestNoInterfaceRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
-            {
-                request.Value += ":hp" + _suffix;
-                TestResponse resp = await next(request, cancellationToken);
-                resp.Value += ":hpout" + _suffix;
-                return resp;
+                var requestTest = request as RequestTest;
+
+                requestTest.Value += ":sb";
+
+                handler.TestObject = new object();
+                TResponse response = await next(request, cancellationToken);
+
+                dynamic s = response; s.Value += ":sbout";
+
+                return response;
             }
         }
 
-        private class HandlerPipeline2 : IBehavior<TestHandler, TestNoInterfaceRequest, TestResponse>
+        private class BehaviorTestHandler<TBaseType> : IBehavior<TBaseType>
+                    where TBaseType : HandlerTest
         {
-            private readonly string _suffix = "2";
-
-            public HandlerPipeline2()
+            public async Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
             {
-            }
+                if (!(handler is HandlerTest)) throw new ArgumentException("Handler is not of expected type");
+                var r = request as RequestTest;
+                r.Value += ":thb";
 
-            public async Task<TestResponse> Execute(TestNoInterfaceRequest request, TestHandler handler, Func<TestNoInterfaceRequest, CancellationToken, Task<TestResponse>> next, CancellationToken cancellationToken = default)
-            {
-                request.Value += ":hp" + _suffix;
-                TestResponse resp = await next(request, cancellationToken);
-                resp.Value += ":hpout" + _suffix;
-                return resp;
+                TResponse response = await next(request, cancellationToken);
+
+                dynamic s = response; s.Value += ":thbout";
+
+                return response;
             }
         }
 
-        private class NoRequestHandler : IHandler<TestResponse>, ICommand
+        private class HandlerNoRequest : IHandler<ResponseTest>
+        {
+            public Task<ResponseTest> Handle(CancellationToken cancellationToken = default)
+            {
+                return Task.FromResult(new ResponseTest { Value = ":handled" });
+            }
+        }
+
+        private class HandlerScoped : IHandler<RequestTest, ResponseTest>, IScopedHandler
         {
             public object TestObject { get; set; }
 
-            public Task<TestResponse> Handle(CancellationToken cancellationToken = default)
+            public Task<ResponseTest> Handle(RequestTest request, CancellationToken cancellationToken = default)
             {
                 if (TestObject == null) throw new ArgumentNullException(nameof(TestObject));
-                return Task.FromResult(new TestResponse { Value = "norequest:handled" });
+                return Task.FromResult(new ResponseTest { Value = request.Value + ":handled" });
             }
         }
 
-        private class TestHandler : IHandler<TestNoInterfaceRequest, TestResponse>
+        private class HandlerTest : IHandler<RequestTest, ResponseTest>
         {
-            public Task<TestResponse> Handle(TestNoInterfaceRequest request, CancellationToken cancellationToken = default)
+            public Task<ResponseTest> Handle(RequestTest request, CancellationToken cancellationToken = default)
             {
-                return Task.FromResult(new TestResponse { Value = request.Value + ":handled" });
+                return Task.FromResult(new ResponseTest { Value = request.Value + ":handled" });
             }
         }
 
-        private class TestHandlerBehavior<TBaseType> : IBehavior<TBaseType>
-                    where TBaseType : TestHandler
-        {
-            public Task<TResponse> Execute<TRequest, TResponse>(TRequest request, TBaseType handler, Func<TRequest, CancellationToken, Task<TResponse>> next, CancellationToken cancellationToken = default)
-            {
-                return next(request, cancellationToken);
-            }
-        }
-
-        private class TestNoInterfaceRequest
+        private class RequestTest
         {
             public string Value { get; set; }
         }
 
-        private class TestResponse
+        private class ResponseTest
         {
             public string Value { get; set; }
         }

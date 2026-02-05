@@ -16,9 +16,7 @@ namespace Microsoft.Extensions.DependencyInjection
 
         internal List<Assembly> Assemblies { get; } = new List<Assembly>();
 
-        internal List<ServiceDescriptor> GlobalBehaviorDescriptors { get; } = new List<ServiceDescriptor>();
-
-        internal List<ServiceDescriptor> HandlerBehaviorDescriptors { get; } = new List<ServiceDescriptor>();
+        internal List<ServiceDescriptor> BehaviorDescriptors { get; } = new List<ServiceDescriptor>();
 
         /// <summary>
         /// Adds one or more assemblies to the scan list.
@@ -39,13 +37,13 @@ namespace Microsoft.Extensions.DependencyInjection
         public RegistrationOptions AddBehavior<TBehavior>()
             where TBehavior : class, IBehavior
         {
-            GlobalBehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior), typeof(TBehavior)));
+            BehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior), typeof(TBehavior)));
             return this;
         }
 
         public RegistrationOptions AddOpenBehavior(System.Type behavior)
         {
-            HandlerBehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<>), behavior));
+            BehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<>), behavior));
             return this;
         }
     }
