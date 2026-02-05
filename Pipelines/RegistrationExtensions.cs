@@ -12,10 +12,10 @@ namespace Microsoft.Extensions.DependencyInjection
     public static class ServiceCollectionExtensions
     {
         /// <summary>
-        /// Scans the configured assemblies for request handlers and registers them and any configured pipelines.
+        /// Scans the configured assemblies for request handlers and registers them and any configured behaviors.
         /// </summary>
         /// <param name="services">The service collection to add registrations to.</param>
-        /// <param name="configure">Callback to configure <see cref="RegistrationOptions"/> (assemblies, pipelines).</param>
+        /// <param name="configure">Callback to configure <see cref="RegistrationOptions"/> (assemblies, behaviors).</param>
         /// <returns>The original <paramref name="services"/> instance for chaining.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> or <paramref name="configure"/> is null.</exception>
         public static IServiceCollection AddPipelines(this IServiceCollection services, Action<RegistrationOptions> configure)

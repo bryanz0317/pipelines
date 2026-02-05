@@ -10,6 +10,9 @@ namespace Microsoft.Extensions.DependencyInjection
     /// </summary>
     public sealed class RegistrationOptions
     {
+        /// <summary>
+        /// Initializes a new instance of the RegistrationOptions class.
+        /// </summary>
         public RegistrationOptions()
         {
         }
@@ -30,9 +33,9 @@ namespace Microsoft.Extensions.DependencyInjection
         }
 
         /// <summary>
-        /// Registers a global pipeline implementation that will be resolved as <see cref="IGlobalPipeline"/>.
+        /// Registers a global pipeline implementation that will be resolved as <see cref="IBehavior"/>.
         /// </summary>
-        /// <typeparam name="TBehavior">Concrete pipeline type implementing <see cref="IGlobalPipeline"/>.</typeparam>
+        /// <typeparam name="TBehavior">Concrete behavior type implementing <see cref="IBehavior"/>.</typeparam>
         /// <returns>The same <see cref="RegistrationOptions"/> instance for fluent configuration.</returns>
         public RegistrationOptions AddBehavior<TBehavior>()
             where TBehavior : class, IBehavior
@@ -41,6 +44,11 @@ namespace Microsoft.Extensions.DependencyInjection
             return this;
         }
 
+        /// <summary>
+        /// Registers an open generic behavior type.
+        /// </summary>
+        /// <param name="behavior">The open generic behavior type implementing <see cref="IBehavior{THandler}"/>.</param>
+        /// <returns>The same <see cref="RegistrationOptions"/> instance for fluent configuration.</returns>
         public RegistrationOptions AddOpenBehavior(System.Type behavior)
         {
             BehaviorDescriptors.Add(ServiceDescriptor.Transient(typeof(IBehavior<>), behavior));
