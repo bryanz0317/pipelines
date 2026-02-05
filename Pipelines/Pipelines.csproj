@@ -4,6 +4,14 @@
 		<TargetFrameworks>netstandard2.1;net461</TargetFrameworks>
 		<Nullable>disable</Nullable>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<Authors>Bryan Zarbhanelian</Authors>
+		<Company>Sherlock Software Development</Company>
+		<AssemblyName>Pipelines</AssemblyName>
+		<RootNamespace>Pipelines</RootNamespace>
+		<Description>A lightweight, extensible pipeline library for .NET that implements the Handler and Behavior patterns for executing request/response operations with optional cross-cutting concerns.</Description>
+		<PackageTags>pipeline;handler;behavior;pattern;dependency-injection</PackageTags>
+		<RepositoryUrl>https://sherlocksoftwaredevelopment.visualstudio.com/Enterprise/_git/Pipelines</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
 	</PropertyGroup>
 
 	<ItemGroup>

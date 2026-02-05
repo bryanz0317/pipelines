@@ -520,6 +520,11 @@ public class ExceptionHandlingBehavior : IBehavior
 
 - Microsoft.Extensions.DependencyInjection (6.0.1+)
 
+## Author
+
+**Bryan Zarbhanelian**  
+Sherlock Software Development
+
 ## License
 
 See LICENSE file for details.
