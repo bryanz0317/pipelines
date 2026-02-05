@@ -527,7 +527,11 @@ Sherlock Software Development
 
 ## License
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License**. 
+
+Copyright (c) 2024 Bryan Zarbhanelian, Sherlock Software Development
+
+See the LICENSE file in the repository root for the full license text.
 
 ## Contributing
 
