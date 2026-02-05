@@ -254,7 +254,7 @@ services.AddPipelines(options =>
 
 ### Multiple Behaviors
 
-You can register multiple behaviors, and they will be executed in reverse order (LIFO):
+You can register multiple behaviors, and they will be executed in order (FIFO):
 
 ```csharp
 services.AddPipelines(options =>
@@ -267,13 +267,13 @@ services.AddPipelines(options =>
 ```
 
 Execution order:
-1. CachingBehavior
+1. LoggingBehavior
 2. ExceptionHandlingBehavior
-3. LoggingBehavior
+3. CachingBehavior
 4. Handler
-5. LoggingBehavior (return)
+5. CachingBehavior (return)
 6. ExceptionHandlingBehavior (return)
-7. CachingBehavior (return)
+7. LoggingBehavior (return)
 
 ### Scanning Multiple Assemblies
 
