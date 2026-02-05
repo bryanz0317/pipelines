@@ -10,5 +10,11 @@ namespace Pipelines
 
         Task<TResponse> Execute<THandler, TResponse>(CancellationToken cancellationToken = default)
             where THandler : IHandler<TResponse>;
+
+        Task Execute<THandler, TRequest>(TRequest request, CancellationToken cancellationToken = default)
+            where THandler : IHandler<TRequest, EmptyResult>;
+
+        Task Execute<THandler>(CancellationToken cancellationToken = default)
+            where THandler : IHandler<EmptyResult>;
     }
 }

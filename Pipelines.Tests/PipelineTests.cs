@@ -42,6 +42,26 @@ namespace Pipelines.Tests
         }
 
         [TestMethod]
+        public async Task ExecuteNoRequestNoResponse()
+        {
+            ServiceProvider provider = CreateServiceProvider();
+            IPipeline pipeline = provider.GetRequiredService<IPipeline>();
+
+            await pipeline.Execute<HandlerNoRequestNoResponse>();
+            Assert.IsTrue(true);
+        }
+
+        [TestMethod]
+        public async Task ExecuteNoResponse()
+        {
+            ServiceProvider provider = CreateServiceProvider();
+            IPipeline pipeline = provider.GetRequiredService<IPipeline>();
+            var request = new RequestTest { Value = "r" };
+            await pipeline.Execute<HandlerNoResponse, RequestTest>(request);
+            Assert.AreEqual(request.Value, "r:gb:handled:gbout");
+        }
+
+        [TestMethod]
         public async Task ExecuteScoped()
         {
             ServiceProvider provider = CreateServiceProvider();
@@ -81,7 +101,14 @@ namespace Pipelines.Tests
 
                 TResponse resp = await next(request, CancellationToken.None);
 
-                dynamic s = resp; s.Value += ":gbout";
+                if (resp is EmptyResult && request is RequestTest req)
+                {
+                    req.Value += ":gbout";
+                }
+                else if (!(resp is EmptyResult))
+                {
+                    dynamic s = resp; s.Value += ":gbout";
+                }
                 return resp;
             }
         }
@@ -128,6 +155,26 @@ namespace Pipelines.Tests
             public Task<ResponseTest> Handle(CancellationToken cancellationToken = default)
             {
                 return Task.FromResult(new ResponseTest { Value = ":handled" });
+            }
+        }
+
+        private class HandlerNoRequestNoResponse : IHandler<EmptyResult>
+        {
+            public string Value { get; set; }
+
+            public Task<EmptyResult> Handle(CancellationToken cancellationToken = default)
+            {
+                Value = ":handled";
+                return Task.FromResult(EmptyResult.Value);
+            }
+        }
+
+        private class HandlerNoResponse : IHandler<RequestTest, EmptyResult>
+        {
+            public Task<EmptyResult> Handle(RequestTest request, CancellationToken cancellationToken = default)
+            {
+                request.Value += ":handled";
+                return Task.FromResult(EmptyResult.Value);
             }
         }
 
