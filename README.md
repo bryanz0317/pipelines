@@ -536,3 +536,7 @@ See the LICENSE file in the repository root for the full license text.
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a pull request or open an issue.
+
+## Azure DevOps Wiki
+
+Project documentation is available in the Azure DevOps Wiki: https://sherlocksoftwaredevelopment.visualstudio.com/Enterprise/_wiki/wikis/Pipelines.wiki
