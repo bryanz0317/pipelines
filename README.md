@@ -539,4 +539,4 @@ Contributions are welcome! Please feel free to submit a pull request or open an 
 
 ## Azure DevOps Wiki
 
-Project documentation is available in the Azure DevOps Wiki: https://sherlocksoftwaredevelopment.visualstudio.com/Enterprise/_wiki/wikis/Pipelines.wiki
+Project documentation is available in the Azure DevOps Wiki: https://sherlocksoftwaredevelopment.visualstudio.com/Enterprise/_wiki/wikis/Pipelines/1/README
